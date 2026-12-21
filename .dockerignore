@@ -1,0 +1,11 @@
+target
+.git
+.github
+.idea
+.vscode
+logs
+*.log
+*.iml
+.env
+docs
+scripts

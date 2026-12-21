@@ -1,0 +1,82 @@
+@baseUrl = http://localhost:8080/api
+
+### 登录（默认管理员 admin / 123456）
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "123456"
+}
+
+> {% client.global.set("token", response.body.data.token); %}
+
+### 当前登录用户
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+### 用户分页
+GET {{baseUrl}}/system/users/page?pageNum=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### 用户详情
+GET {{baseUrl}}/system/users/1
+Authorization: Bearer {{token}}
+
+### 创建用户
+# @name createUser
+POST {{baseUrl}}/system/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "zhangsan",
+  "password": "123456",
+  "nickname": "张三",
+  "email": "zhangsan@example.com",
+  "phone": "13800138000",
+  "status": 1,
+  "remark": "演示用户",
+  "roleIds": [2]
+}
+
+### 更新用户
+PUT {{baseUrl}}/system/users/{{createUser.response.body.data}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nickname": "张三丰",
+  "email": "",
+  "phone": "13900139000",
+  "status": 1,
+  "remark": "",
+  "roleIds": [2]
+}
+
+### 重置密码
+PUT {{baseUrl}}/system/users/{{createUser.response.body.data}}/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "newPassword": "654321"
+}
+
+### 修改状态
+PUT {{baseUrl}}/system/users/{{createUser.response.body.data}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": 0
+}
+
+### 删除用户
+DELETE {{baseUrl}}/system/users/{{createUser.response.body.data}}
+Authorization: Bearer {{token}}
+
+### 登出
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{token}}
