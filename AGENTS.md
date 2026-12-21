@@ -8,7 +8,7 @@
 - 应用基地址：`server.servlet.context-path=/api`。
 - 启动类：`cn.veshu.template.TemplateApplication`（若已执行改名脚本，以实际包名为准）。
 - 认证：JWT + Redis 会话；拦截器 `security/AuthInterceptor`。
-- 默认管理员：`admin / 123456`（仅开发环境种子数据）。
+- 初始管理员：默认 `admin / admin123!`，由 `AdminAccountInitializer` 在启动时按 `app.admin` 配置创建（仅当账号不存在时创建，不覆盖已修改密码）。
 - 参考实现：`module/auth`（登录/登出/当前用户）与 `module/system/user`（完整 CRUD）。
 
 ## 2. 常用命令
@@ -73,6 +73,7 @@ cn.veshu.template
 
 ## 6. 认证与权限约定
 
+- 初始管理员：`config/AdminAccountInitializer` 启动时读取 `AdminProperties`（`app.admin.*`），账号不存在才创建并绑定 `ADMIN` 角色；内置管理员账号禁止删除与禁用（`UserServiceImpl` 校验）。
 - 登录态：`POST /api/auth/login` → JWT（subject=userId，jti）+ Redis `auth:token:{jti}`（`LoginUser` JSON）。
 - 拦截器：`security/AuthInterceptor` 对未标注 `@NoAuth` 的 HandlerMethod 强制校验；请求结束清理 `UserContext`。
 - 角色校验：`@RequireRole("ADMIN")`，支持 `requireAll = true`；角色编码存于 `sys_role.role_code`。
@@ -82,8 +83,8 @@ cn.veshu.template
 ## 7. 测试与验收
 
 - 运行 `./mvnw verify`，确保编译、单元测试、打包全部通过。
-- 单元测试不依赖外部 MySQL/Redis（参考 `JwtTokenProviderTest`、`ResultTest`、`SeedPasswordTest`）。
-- 修改种子密码或登录逻辑时，同步更新 `SeedPasswordTest` 与 README 的默认账号说明。
+- 单元测试不依赖外部 MySQL/Redis（参考 `JwtTokenProviderTest`、`ResultTest`、`AdminAccountInitializerTest`）。
+- 修改管理员初始化或登录逻辑时，同步更新 `AdminAccountInitializerTest`、`application.yml` 的 `app.admin` 默认值与 README 的默认账号说明。
 - 无法运行真实环境（MySQL/Redis）验证时，必须在交付说明中写明未验证项与风险。
 
 ## 8. 禁止事项

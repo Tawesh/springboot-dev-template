@@ -1,13 +1,13 @@
-@baseUrl = http://localhost:8080/api
+@baseUrl = http://localhost:13375/api
 
-### 登录（默认管理员 admin / 123456）
+### 登录（默认管理员 admin / admin123!）
 # @name login
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
   "username": "admin",
-  "password": "123456"
+  "password": "admin123!"
 }
 
 > {% client.global.set("token", response.body.data.token); %}

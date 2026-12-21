@@ -52,7 +52,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production-please-use-32-bytes-secret}
       TZ: Asia/Shanghai
     ports:
-      - "${SERVER_PORT:-8080}:8080"
+      - "${SERVER_PORT:-13375}:13375"
     depends_on:
       mysql:
         condition: service_healthy

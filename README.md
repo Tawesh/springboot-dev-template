@@ -92,9 +92,9 @@ docker compose up -d --build
 
 启动后访问：
 
-- 接口基地址：`http://localhost:8080/api`
-- Swagger UI：`http://localhost:8080/api/swagger-ui.html`
-- 健康检查：`http://localhost:8080/api/actuator/health`
+- 接口基地址：`http://localhost:13375/api`
+- Swagger UI：`http://localhost:13375/api/swagger-ui.html`
+- 健康检查：`http://localhost:13375/api/actuator/health`
 
 ### 方式二：本地开发
 
@@ -114,18 +114,19 @@ CREATE DATABASE dev_template DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_
 ./mvnw -DskipTests package && java -jar target/app.jar
 ```
 
-4. 默认管理员账号：`admin / 123456`（**首次登录后请立即修改密码**）。
+4. 默认管理员账号：`admin / admin123!`（**首次登录后请立即修改密码**）。
+   管理员账号由 `AdminAccountInitializer` 在启动时按 `app.admin` 配置创建（仅当账号不存在时创建），可通过 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 环境变量覆盖默认值。
 
 ### 接口验证
 
 ```bash
 # 登录
-curl -X POST http://localhost:8080/api/auth/login \
+curl -X POST http://localhost:13375/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"123456"}'
+  -d '{"username":"admin","password":"admin123!"}'
 
 # 使用返回的 token 查询用户分页
-curl "http://localhost:8080/api/system/users/page?pageNum=1&pageSize=10" \
+curl "http://localhost:13375/api/system/users/page?pageNum=1&pageSize=10" \
   -H "Authorization: Bearer <token>"
 ```
 
@@ -155,7 +156,7 @@ curl "http://localhost:8080/api/system/users/page?pageNum=1&pageSize=10" \
 
 | 环境变量 | 默认值（dev） | 说明 |
 | --- | --- | --- |
-| `SERVER_PORT` | `8080` | 服务端口 |
+| `SERVER_PORT` | `13375` | 服务端口 |
 | `SPRING_PROFILES_ACTIVE` | `dev` | 激活的 profile |
 | `DB_HOST` | `localhost` | MySQL 主机 |
 | `DB_PORT` | `3306` | MySQL 端口 |
@@ -166,12 +167,17 @@ curl "http://localhost:8080/api/system/users/page?pageNum=1&pageSize=10" \
 | `REDIS_PORT` | `6379` | Redis 端口 |
 | `REDIS_PASSWORD` | 空 | Redis 密码 |
 | `REDIS_DATABASE` | `0` | Redis DB 序号 |
+| `ADMIN_INIT_ENABLED` | `true` | 是否在启动时自动初始化管理员账号 |
+| `ADMIN_USERNAME` | `admin` | 初始管理员用户名 |
+| `ADMIN_PASSWORD` | `admin123!` | 初始管理员密码（仅首次创建时生效） |
+| `ADMIN_NICKNAME` | `系统管理员` | 初始管理员昵称 |
 | `JWT_SECRET` | 开发默认值 | 至少 32 字节，**生产必须替换** |
 | `JWT_EXPIRE` | `2h` | 登录有效期（同时作为 Redis 会话 TTL） |
 | `LOG_PATH` | `logs` | 日志目录 |
 
 ## 认证与权限
 
+0. 应用启动时，`AdminAccountInitializer` 根据 `app.admin` 配置（`application.yml` 中可直接修改）检查管理员账号；不存在则创建并绑定 `ADMIN` 角色，已存在则跳过（不会重置已修改的密码）。
 1. `POST /api/auth/login` 校验账号密码（BCrypt），生成 `jti` 并签发 JWT，同时将 `LoginUser` 写入 Redis：`auth:token:{jti}`，TTL 为 `app.jwt.expire`。
 2. 后续请求携带 `Authorization: Bearer <token>`，`AuthInterceptor` 解析 JWT → 查询 Redis 会话 → 写入 `UserContext` → 校验 `@RequireRole`。
 3. 会话剩余有效期低于 `refresh-threshold` 时自动续期；`POST /api/auth/logout` 删除 Redis 会话，令牌立即失效。

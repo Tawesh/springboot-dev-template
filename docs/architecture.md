@@ -72,6 +72,7 @@ POST /api/auth/logout → 删除 Redis 会话，令牌立即失效
 | --- | --- | --- |
 | 链路追踪 | `TraceIdFilter` + MDC + logback pattern | 响应头 `X-Trace-Id`，`Result.traceId` |
 | 审计字段 | `AuditMetaObjectHandler` | 自动填充创建人/时间、更新人/时间，系统操作使用 0 |
+| 初始管理员 | `AdminAccountInitializer` | 启动时按 `app.admin`（用户名/密码/昵称/开关）创建管理员并绑定 `ADMIN` 角色，账号已存在则跳过 |
 | 异步 | `AsyncConfig`（`asyncExecutor`） | MDC + TTL 透传，拒绝策略 CallerRuns |
 | 缓存 | `RedisConfig` + `@EnableCaching` | RedisTemplate：String key + JSON value；`spring.cache` 默认 TTL 10m |
 | 接口文档 | `OpenApiConfig` + springdoc | `/api/swagger-ui.html`，Bearer JWT |

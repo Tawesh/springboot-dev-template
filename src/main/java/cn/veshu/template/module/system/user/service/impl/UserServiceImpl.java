@@ -5,6 +5,7 @@ import cn.veshu.template.common.context.UserContext;
 import cn.veshu.template.common.enums.CommonStatus;
 import cn.veshu.template.common.exception.BizException;
 import cn.veshu.template.common.exception.ErrorCode;
+import cn.veshu.template.config.properties.AdminProperties;
 import cn.veshu.template.module.system.role.entity.SysRole;
 import cn.veshu.template.module.system.role.mapper.RoleMapper;
 import cn.veshu.template.module.system.user.dto.UserCreateRequest;
@@ -36,13 +37,11 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    /** 内置管理员 ID，禁止删除 */
-    private static final long BUILT_IN_ADMIN_ID = 1L;
-
     private final UserMapper userMapper;
     private final RoleMapper roleMapper;
     private final UserRoleMapper userRoleMapper;
     private final PasswordEncoder passwordEncoder;
+    private final AdminProperties adminProperties;
 
     @Override
     public PageResult<UserVO> page(UserQuery query) {
@@ -109,8 +108,8 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
-        requireUser(id);
-        if (Objects.equals(id, BUILT_IN_ADMIN_ID)) {
+        SysUser user = requireUser(id);
+        if (Objects.equals(user.getUsername(), adminProperties.getUsername())) {
             throw new BizException("内置管理员不可删除");
         }
         if (Objects.equals(UserContext.getUserId(), id)) {
@@ -134,7 +133,11 @@ public class UserServiceImpl implements UserService {
         if (!CommonStatus.isValid(status)) {
             throw new BizException("状态只能为 0 或 1");
         }
-        requireUser(id);
+        SysUser user = requireUser(id);
+        if (Objects.equals(status, CommonStatus.DISABLED.getCode())
+                && Objects.equals(user.getUsername(), adminProperties.getUsername())) {
+            throw new BizException("内置管理员不可禁用");
+        }
         SysUser update = new SysUser();
         update.setId(id);
         update.setStatus(status);
