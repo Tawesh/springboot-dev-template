@@ -27,6 +27,7 @@
 | Flyway | Spring Boot 管理 | 数据库版本迁移 |
 | jjwt | 0.12.6 | JWT 签发与解析 |
 | springdoc-openapi | 2.8.13 | Swagger UI / OpenAPI 3 |
+| MapStruct | 1.6.3 | DTO/VO/Entity 编译期对象映射（搭配 Lombok binding） |
 | Lombok | Spring Boot 管理 | 减少样板代码 |
 
 ## 目录结构
@@ -63,7 +64,7 @@ springboot-dev-template
 │       ├── auth/                     # 登录/登出/当前用户
 │       ├── mail/                     # 邮件服务（模板发送、验证码邮件）
 │       └── system/
-│           ├── user/                 # 用户 CRUD（参考实现）
+│           ├── user/                 # 用户 CRUD（参考实现，convert/UserConverter 为 MapStruct 示例）
 │           └── role/                 # 角色实体与 Mapper
 ├── src/main/resources/
 │   ├── application.yml               # 公共配置

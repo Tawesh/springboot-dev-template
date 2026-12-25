@@ -12,6 +12,7 @@ import cn.veshu.template.module.system.user.dto.UserCreateRequest;
 import cn.veshu.template.module.system.user.dto.UserPasswordRequest;
 import cn.veshu.template.module.system.user.dto.UserQuery;
 import cn.veshu.template.module.system.user.dto.UserUpdateRequest;
+import cn.veshu.template.module.system.user.convert.UserConverter;
 import cn.veshu.template.module.system.user.entity.SysUser;
 import cn.veshu.template.module.system.user.mapper.UserMapper;
 import cn.veshu.template.module.system.user.mapper.UserRoleMapper;
@@ -21,7 +22,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +42,7 @@ public class UserServiceImpl implements UserService {
     private final UserRoleMapper userRoleMapper;
     private final PasswordEncoder passwordEncoder;
     private final AdminProperties adminProperties;
+    private final UserConverter userConverter;
 
     @Override
     public PageResult<UserVO> page(UserQuery query) {
@@ -52,14 +53,14 @@ public class UserServiceImpl implements UserService {
                 .orderByDesc(SysUser::getCreateTime);
         Page<SysUser> page = query.toPage();
         Page<SysUser> result = userMapper.selectPage(page, wrapper);
-        List<UserVO> records = result.getRecords().stream().map(this::toVO).toList();
+        List<UserVO> records = userConverter.toVOList(result.getRecords());
         return PageResult.of(result, records);
     }
 
     @Override
     public UserVO detail(Long id) {
         SysUser user = requireUser(id);
-        UserVO vo = toVO(user);
+        UserVO vo = userConverter.toVO(user);
         vo.setRoleIds(userRoleMapper.selectRoleIdsByUserId(id));
         return vo;
     }
@@ -73,8 +74,7 @@ public class UserServiceImpl implements UserService {
             throw new BizException(ErrorCode.USERNAME_EXISTS);
         }
 
-        SysUser user = new SysUser();
-        BeanUtils.copyProperties(request, user);
+        SysUser user = userConverter.toEntity(request);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setEmail(normalize(request.getEmail()));
         user.setPhone(normalize(request.getPhone()));
@@ -168,12 +168,6 @@ public class UserServiceImpl implements UserService {
             throw new BizException(ErrorCode.ROLE_NOT_FOUND);
         }
         userRoleMapper.insertBatch(userId, distinctRoleIds);
-    }
-
-    private UserVO toVO(SysUser user) {
-        UserVO vo = new UserVO();
-        BeanUtils.copyProperties(user, vo);
-        return vo;
     }
 
     private String normalize(String value) {

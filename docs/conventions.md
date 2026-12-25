@@ -5,6 +5,7 @@
 - 包名小写，业务模块按 `module.<domain>.<biz>` 划分，例如 `module.system.user`。
 - 模块内固定结构：`controller`、`service`、`service.impl`、`mapper`、`entity`、`dto`、`vo`。
 - 类名：`XxxController`、`XxxService`、`XxxServiceImpl`、`XxxMapper`、`Xxx`（Entity）、`XxxCreateRequest`、`XxxUpdateRequest`、`XxxQuery`、`XxxVO`。
+- 对象转换：模块内放 `convert/XxxConverter`（MapStruct `@Mapper(componentModel = "spring")`），Entity/DTO/VO 转换优先使用 Converter，复杂业务加工仍写在 Service 中。
 - 表名：`sys_` 前缀用于系统表；业务表使用小写下划线，如 `t_order`、`biz_order_item`。
 - 列名：小写下划线；Java 字段驼峰，由 MyBatis-Plus 自动映射。
 
