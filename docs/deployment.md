@@ -60,6 +60,17 @@ docker run -d --name app -p 13375:13375 \
 | `JWT_SECRET` | 是 | 随机 32+ 字节 | **必须替换**，泄露后需立即轮换 |
 | `JWT_EXPIRE` | 否 | `2h` | 登录有效期 |
 | `SERVER_PORT` | 否 | `13375` | 服务端口 |
+| `MAIL_ENABLED` | 否 | `true` | 是否启用邮件服务（默认关闭） |
+| `MAIL_HOST` | 否 | `smtp.qq.com` | SMTP 服务器地址 |
+| `MAIL_PORT` | 否 | `587` | SMTP 端口 |
+| `MAIL_USERNAME` | 否 | `your-email@qq.com` | SMTP 登录账号 |
+| `MAIL_PASSWORD` | 否 | `******` | SMTP 授权码（QQ 邮箱非登录密码），**生产务必走环境变量** |
+| `MAIL_FROM` | 否 | `your-email@qq.com` | 发件人邮箱，留空回退 `MAIL_USERNAME` |
+| `MAIL_FROM_NAME` | 否 | `系统邮件` | 发件人显示名称 |
+| `MAIL_STARTTLS` | 否 | `true` | 是否启用 STARTTLS |
+| `MAIL_SSL` | 否 | `false` | 是否启用 SSL（465 端口时开启） |
+| `MAIL_VERIFY_CODE_SUBJECT` | 否 | `邮箱验证码` | 验证码邮件主题 |
+| `MAIL_VERIFY_CODE_EXPIRE_MINUTES` | 否 | `5` | 验证码有效期（分钟） |
 | `LOG_PATH` | 否 | `/app/logs` | 日志目录 |
 
 ## 4. 上线检查清单
@@ -73,6 +84,7 @@ docker run -d --name app -p 13375:13375 \
 - [ ] 日志目录已挂载并配置轮转（默认单文件 50MB、保留 30 天、总量 2GB）
 - [ ] 已配置反向代理/HTTPS，并正确传递 `X-Forwarded-For`、`X-Forwarded-Proto`
 - [ ] 数据库已配置备份策略
+- [ ] 如需邮件服务：已配置 `MAIL_*` 环境变量并通过 SMTP 实测发送（授权码未写入仓库）
 
 ## 5. 健康检查
 

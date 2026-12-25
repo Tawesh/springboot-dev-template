@@ -25,7 +25,12 @@ public enum ErrorCode {
     USERNAME_EXISTS(1003, "用户名已存在"),
     USER_NOT_FOUND(1004, "用户不存在"),
     ROLE_NOT_FOUND(1005, "角色不存在或已禁用"),
-    CURRENT_USER_OPERATION_FORBIDDEN(1006, "不能对当前登录用户执行该操作");
+    CURRENT_USER_OPERATION_FORBIDDEN(1006, "不能对当前登录用户执行该操作"),
+
+    MAIL_DISABLED(2001, "邮件服务未启用"),
+    MAIL_NOT_CONFIGURED(2002, "邮件服务未配置发件账号"),
+    MAIL_TEMPLATE_RENDER_ERROR(2003, "邮件模板渲染失败"),
+    MAIL_SEND_FAILED(2004, "邮件发送失败，请稍后重试");
 
     private final int code;
     private final String message;

@@ -9,6 +9,7 @@
 - **企业级分层**：`common` / `config` / `security` / `module` 四层，模块内按 `controller → service → mapper → entity` + `dto` / `vo` 组织
 - **统一响应**：`Result<T>`（业务码 + traceId）与 `PageResult<T>`，全局异常处理
 - **认证授权**：JWT（jjwt 0.12）+ Redis 会话（支持服务端主动失效与自动续期）、`@NoAuth`、`@RequireRole`
+- **邮件服务**：`JavaMailSender`（SMTP）+ FreeMarker HTML 模板，内置验证码邮件模板与 `MailService`，配置集中在 `app.mail.*`
 - **持久层**：MyBatis-Plus（分页、乐观锁、防全表更新、逻辑删除、审计字段自动填充）+ Flyway 版本化建表与种子数据
 - **工程化**：traceId 链路追踪、异步线程池（MDC + TTL 透传）、Swagger UI、Actuator、logback 滚动日志
 - **交付**：多阶段 Dockerfile、docker-compose（MySQL + Redis + App）、GitHub Actions CI
@@ -47,7 +48,8 @@ springboot-dev-template
 │   │   ├── exception/                # ErrorCode、BizException、全局异常处理
 │   │   └── util/                     # JsonUtils、ServletUtils
 │   ├── config/                       # 基础设施配置
-│   │   ├── properties/               # JwtProperties、CorsProperties
+│   │   ├── properties/               # JwtProperties、CorsProperties、MailProperties
+│   │   ├── MailConfig.java           # 邮件发送器与 FreeMarker 模板引擎
 │   │   ├── MybatisPlusConfig.java    # 分页/乐观锁/防全表攻击
 │   │   ├── AuditMetaObjectHandler.java
 │   │   ├── RedisConfig.java
@@ -59,6 +61,7 @@ springboot-dev-template
 │   ├── security/                     # JWT、认证拦截器、密码加密
 │   └── module/                       # 业务模块（按领域划分）
 │       ├── auth/                     # 登录/登出/当前用户
+│       ├── mail/                     # 邮件服务（模板发送、验证码邮件）
 │       └── system/
 │           ├── user/                 # 用户 CRUD（参考实现）
 │           └── role/                 # 角色实体与 Mapper
@@ -66,6 +69,7 @@ springboot-dev-template
 │   ├── application.yml               # 公共配置
 │   ├── application-dev.yml           # 本地开发
 │   ├── application-prod.yml          # 生产（全部走环境变量）
+│   ├── templates/mail/verify-code.ftl # 邮件 HTML 模板（FreeMarker）
 │   ├── logback-spring.xml
 │   ├── banner.txt
 │   └── db/migration/                 # Flyway 脚本（V1__、V2__…）
@@ -173,6 +177,17 @@ curl "http://localhost:13375/api/system/users/page?pageNum=1&pageSize=10" \
 | `ADMIN_NICKNAME` | `系统管理员` | 初始管理员昵称 |
 | `JWT_SECRET` | 开发默认值 | 至少 32 字节，**生产必须替换** |
 | `JWT_EXPIRE` | `2h` | 登录有效期（同时作为 Redis 会话 TTL） |
+| `MAIL_ENABLED` | `false` | 是否启用邮件服务（配置 SMTP 后开启） |
+| `MAIL_HOST` | `smtp.qq.com` | SMTP 服务器地址 |
+| `MAIL_PORT` | `587` | SMTP 端口（STARTTLS 用 587，SSL 用 465） |
+| `MAIL_USERNAME` | 空 | SMTP 登录账号 |
+| `MAIL_PASSWORD` | 空 | SMTP 授权码（QQ 邮箱为授权码，不是登录密码，**生产必须走环境变量**） |
+| `MAIL_FROM` | 空（回退 `MAIL_USERNAME`） | 发件人邮箱 |
+| `MAIL_FROM_NAME` | `系统邮件` | 发件人显示名称 |
+| `MAIL_STARTTLS` | `true` | 是否启用 STARTTLS |
+| `MAIL_SSL` | `false` | 是否启用 SSL |
+| `MAIL_VERIFY_CODE_SUBJECT` | `邮箱验证码` | 验证码邮件主题 |
+| `MAIL_VERIFY_CODE_EXPIRE_MINUTES` | `5` | 验证码有效期（分钟），传给模板 `expireMinutes` |
 | `LOG_PATH` | `logs` | 日志目录 |
 
 ## 认证与权限
@@ -183,6 +198,53 @@ curl "http://localhost:13375/api/system/users/page?pageNum=1&pageSize=10" \
 3. 会话剩余有效期低于 `refresh-threshold` 时自动续期；`POST /api/auth/logout` 删除 Redis 会话，令牌立即失效。
 4. 放行方式：标注 `@NoAuth` 或在 `WebMvcConfig` 的排除列表中配置。
 5. 角色来自 `sys_role` + `sys_user_role`，登录时写入会话；`@RequireRole("ADMIN")` 可标注在类或方法上。
+
+## 邮件服务与模板
+
+邮件能力由 `app.mail.*`（`MailProperties`）统一配置，模板位于 `src/main/resources/templates/`（根路径可通过 `app.mail.template-loader-path` 调整）。
+
+### 1. 开启 SMTP（以 QQ 邮箱为例）
+
+1. 登录 QQ 邮箱 → 设置 → 账户 → 开启「POP3/SMTP 服务」，获取 **授权码**；
+2. 设置环境变量（或写入 `.env`）：
+
+```bash
+MAIL_ENABLED=true
+MAIL_HOST=smtp.qq.com
+MAIL_PORT=587
+MAIL_USERNAME=your-email@qq.com
+MAIL_PASSWORD=your-smtp-auth-code
+MAIL_FROM=your-email@qq.com
+```
+
+3. 若使用 465 端口，将 `MAIL_PORT` 改为 `465` 并设置 `MAIL_SSL=true`、`MAIL_STARTTLS=false`。
+
+### 2. 发送邮件
+
+```java
+@RequiredArgsConstructor
+@Service
+public class DemoService {
+
+    private final MailService mailService;
+
+    public void sendCode(String email, String code) {
+        // 内置模板 templates/mail/verify-code.ftl，自动传入 code 与 expireMinutes
+        mailService.sendVerifyCode(email, code);
+    }
+
+    public void sendCustom(String email) {
+        // 自定义模板：模板位于 templates/<templateName>.ftl，变量以 Map 传入
+        mailService.sendTemplate(email, "通知", "mail/custom",
+                Map.of("title", "系统通知", "content", "内容"));
+    }
+}
+```
+
+- 内置模板变量：`code`（验证码，已做 HTML 转义）、`expireMinutes`（有效期分钟数）。
+- 发送前会校验：开关 `app.mail.enabled`、发件账号、收件人格式；模板缺失或渲染失败抛 `MAIL_TEMPLATE_RENDER_ERROR`，SMTP 异常抛 `MAIL_SEND_FAILED` 并记录日志（邮箱已脱敏）。
+- 对应错误码：`2001` 邮件服务未启用、`2002` 未配置发件账号、`2003` 模板渲染失败、`2004` 邮件发送失败。
+- 提示：`MailService` 为同步发送；注册/找回密码等接口若需避免阻塞，可在业务层用 `@Async("asyncExecutor")` 或消息队列异步调用。
 
 ## 二次开发
 

@@ -75,5 +75,6 @@ POST /api/auth/logout → 删除 Redis 会话，令牌立即失效
 | 初始管理员 | `AdminAccountInitializer` | 启动时按 `app.admin`（用户名/密码/昵称/开关）创建管理员并绑定 `ADMIN` 角色，账号已存在则跳过 |
 | 异步 | `AsyncConfig`（`asyncExecutor`） | MDC + TTL 透传，拒绝策略 CallerRuns |
 | 缓存 | `RedisConfig` + `@EnableCaching` | RedisTemplate：String key + JSON value；`spring.cache` 默认 TTL 10m |
+| 邮件 | `MailConfig` + `MailService` | `app.mail.*` 配置 SMTP 与模板；FreeMarker 渲染 `templates/**/*.ftl`；内置验证码模板 `mail/verify-code.ftl` |
 | 接口文档 | `OpenApiConfig` + springdoc | `/api/swagger-ui.html`，Bearer JWT |
 | 健康检查 | Actuator | `/api/actuator/health`、`/api/actuator/info` |

@@ -81,3 +81,35 @@ app:
       - http://localhost:5173
       - http://localhost:3000
       - http://127.0.0.1:5173
+  # 邮件服务与模板配置（app.mail.* 由 MailProperties 绑定）
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    host: ${MAIL_HOST:smtp.qq.com}
+    port: ${MAIL_PORT:587}
+    protocol: smtp
+    username: ${MAIL_USERNAME:}
+    # QQ 邮箱此处填 SMTP 授权码，不是登录密码；生产环境务必通过环境变量注入
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}
+    from-name: ${MAIL_FROM_NAME:系统邮件}
+    default-encoding: UTF-8
+    auth: true
+    starttls-enabled: ${MAIL_STARTTLS:true}
+    ssl-enabled: ${MAIL_SSL:false}
+    connection-timeout: 5000
+    timeout: 5000
+    write-timeout: 5000
+    template-loader-path: classpath:/templates/
+    template-suffix: .ftl
+    verify-code:
+      subject: ${MAIL_VERIFY_CODE_SUBJECT:邮箱验证码}
+      template: mail/verify-code.ftl
+      expire-minutes: ${MAIL_VERIFY_CODE_EXPIRE_MINUTES:5}
+
+  freemarker:
+    enabled: true
+    template-loader-path: classpath:/templates/
+    suffix: .ftl
+    charset: UTF-8
+    content-type: text/html
+    cache: true
