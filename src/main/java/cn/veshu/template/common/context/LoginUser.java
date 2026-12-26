@@ -23,6 +23,8 @@ public class LoginUser implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Long userId;
+    private Long tenantId;
+    private String tenantCode;
     private String username;
     private String nickname;
     /** 角色编码集合，例如 ADMIN */

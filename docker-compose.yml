@@ -57,6 +57,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-系统邮件}
+      FILE_STORAGE_PATH: /app/data/files
       TZ: Asia/Shanghai
     ports:
       - "${SERVER_PORT:-13375}:13375"
@@ -65,7 +66,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    volumes:
+      - file-data:/app/data/files
 
 volumes:
   mysql-data:
   redis-data:
+  file-data:

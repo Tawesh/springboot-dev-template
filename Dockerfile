@@ -19,7 +19,7 @@ WORKDIR /app
 RUN groupadd --system app && useradd --system --gid app app
 
 COPY --from=builder /build/target/app.jar /app/app.jar
-RUN mkdir -p /app/logs && chown -R app:app /app
+RUN mkdir -p /app/logs /app/data/files && chown -R app:app /app
 
 USER app
 

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.stream.Collectors;
@@ -83,6 +84,11 @@ public class GlobalExceptionHandler {
     public Result<Void> handleDuplicateKey(DuplicateKeyException e) {
         log.warn("唯一约束冲突: {}", e.getMessage());
         return Result.fail(ErrorCode.CONFLICT.getCode(), "数据已存在，请勿重复提交");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public Result<Void> handleMaxUploadSize(MaxUploadSizeExceededException e) {
+        return Result.fail(ErrorCode.BAD_REQUEST.getCode(), "上传文件大小超过限制");
     }
 
     @ExceptionHandler(Exception.class)

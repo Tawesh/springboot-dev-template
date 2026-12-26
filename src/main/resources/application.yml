@@ -81,6 +81,11 @@ app:
       - http://localhost:5173
       - http://localhost:3000
       - http://127.0.0.1:5173
+  # 统一文件服务（app.file.* 由 FileProperties 绑定）
+  file:
+    enabled: ${FILE_ENABLED:true}
+    storage-path: ${FILE_STORAGE_PATH:./data/files}
+    storage-type: local
   # 邮件服务与模板配置（app.mail.* 由 MailProperties 绑定）
   mail:
     enabled: ${MAIL_ENABLED:false}

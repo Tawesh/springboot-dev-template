@@ -71,6 +71,8 @@ docker run -d --name app -p 13375:13375 \
 | `MAIL_SSL` | 否 | `false` | 是否启用 SSL（465 端口时开启） |
 | `MAIL_VERIFY_CODE_SUBJECT` | 否 | `邮箱验证码` | 验证码邮件主题 |
 | `MAIL_VERIFY_CODE_EXPIRE_MINUTES` | 否 | `5` | 验证码有效期（分钟） |
+| `FILE_ENABLED` | 否 | `true` | 是否启用文件服务 |
+| `FILE_STORAGE_PATH` | 否 | `/app/data/files` | 文件本地存储目录（compose 已挂载 `file-data` 命名卷） |
 | `LOG_PATH` | 否 | `/app/logs` | 日志目录 |
 
 ## 4. 上线检查清单
@@ -85,6 +87,8 @@ docker run -d --name app -p 13375:13375 \
 - [ ] 已配置反向代理/HTTPS，并正确传递 `X-Forwarded-For`、`X-Forwarded-Proto`
 - [ ] 数据库已配置备份策略
 - [ ] 如需邮件服务：已配置 `MAIL_*` 环境变量并通过 SMTP 实测发送（授权码未写入仓库）
+- [ ] 文件存储目录已持久化（`file-data` 卷或对象存储），并纳入备份与容量监控
+- [ ] 已修改默认管理员密码；多租户场景按需创建租户并核对租户数据隔离
 
 ## 5. 健康检查
 

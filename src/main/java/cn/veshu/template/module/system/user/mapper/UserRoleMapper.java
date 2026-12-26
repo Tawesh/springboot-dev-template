@@ -23,11 +23,12 @@ public interface UserRoleMapper {
 
     @Insert("""
             <script>
-            INSERT INTO sys_user_role (user_id, role_id) VALUES
+            INSERT INTO sys_user_role (user_id, role_id, tenant_id) VALUES
             <foreach collection="roleIds" item="roleId" separator=",">
-                (#{userId}, #{roleId})
+                (#{userId}, #{roleId}, #{tenantId})
             </foreach>
             </script>
             """)
-    int insertBatch(@Param("userId") Long userId, @Param("roleIds") Collection<Long> roleIds);
+    int insertBatch(@Param("userId") Long userId, @Param("roleIds") Collection<Long> roleIds,
+                    @Param("tenantId") Long tenantId);
 }

@@ -6,6 +6,7 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
+  "tenantCode": "default",
   "username": "admin",
   "password": "admin123!"
 }
@@ -75,6 +76,65 @@ Content-Type: application/json
 
 ### 删除用户
 DELETE {{baseUrl}}/system/users/{{createUser.response.body.data}}
+Authorization: Bearer {{token}}
+
+### 租户分页（ADMIN）
+GET {{baseUrl}}/system/tenants/page?pageNum=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### 创建租户（ADMIN，自动初始化 ADMIN/USER 角色）
+# @name createTenant
+POST {{baseUrl}}/system/tenants
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tenantCode": "acme",
+  "tenantName": "ACME 公司",
+  "status": 1,
+  "remark": "演示租户"
+}
+
+### 修改租户状态（ADMIN）
+PUT {{baseUrl}}/system/tenants/{{createTenant.response.body.data}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": 1
+}
+
+### 上传文件
+# @name uploadFile
+POST {{baseUrl}}/files/upload
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----demo
+
+------demo
+Content-Disposition: form-data; name="file"; filename="demo.txt"
+Content-Type: text/plain
+
+hello demo
+------demo--
+
+### 文件详情
+GET {{baseUrl}}/files/{{uploadFile.response.body.data.id}}
+Authorization: Bearer {{token}}
+
+### 文件 MD5 校验
+GET {{baseUrl}}/files/{{uploadFile.response.body.data.id}}/md5
+Authorization: Bearer {{token}}
+
+### 按 MD5 秒传检测
+GET {{baseUrl}}/files/check?md5={{uploadFile.response.body.data.md5}}
+Authorization: Bearer {{token}}
+
+### 下载文件
+GET {{baseUrl}}/files/{{uploadFile.response.body.data.id}}/download
+Authorization: Bearer {{token}}
+
+### 删除文件
+DELETE {{baseUrl}}/files/{{uploadFile.response.body.data.id}}
 Authorization: Bearer {{token}}
 
 ### 登出

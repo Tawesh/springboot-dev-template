@@ -4,6 +4,7 @@ import cn.veshu.template.common.annotation.NoAuth;
 import cn.veshu.template.common.annotation.RequireRole;
 import cn.veshu.template.common.constant.AuthConstants;
 import cn.veshu.template.common.context.LoginUser;
+import cn.veshu.template.common.context.TenantContext;
 import cn.veshu.template.common.context.UserContext;
 import cn.veshu.template.common.exception.BizException;
 import cn.veshu.template.common.exception.ErrorCode;
@@ -87,16 +88,18 @@ public class AuthInterceptor implements HandlerInterceptor {
             stringRedisTemplate.delete(cacheKey);
             throw new BizException(ErrorCode.UNAUTHORIZED);
         }
-        UserContext.set(loginUser);
-
         refreshSessionIfNeeded(cacheKey);
         checkRole(handlerMethod, loginUser);
+
+        UserContext.set(loginUser);
+        TenantContext.set(loginUser.getTenantId());
         return true;
     }
 
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
         UserContext.clear();
+        TenantContext.clear();
     }
 
     private void refreshSessionIfNeeded(String cacheKey) {

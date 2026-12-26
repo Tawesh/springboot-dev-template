@@ -17,6 +17,8 @@ import java.util.Set;
 public class AuthUserVO {
 
     private Long id;
+    private Long tenantId;
+    private String tenantCode;
     private String username;
     private String nickname;
     private Set<String> roles;

@@ -75,7 +75,7 @@ class AdminAccountInitializerTest {
         assertEquals("admin", created.getUsername());
         assertNotNull(created.getPassword());
         assertTrue(passwordEncoder.matches("admin123!", created.getPassword()));
-        verify(userRoleMapper).insertBatch(eq(100L), eq(List.of(1L)));
+        verify(userRoleMapper).insertBatch(eq(100L), eq(List.of(1L)), eq(1L));
     }
 
     @Test
@@ -85,7 +85,7 @@ class AdminAccountInitializerTest {
         initializer.run(null);
 
         verify(userMapper, never()).insert(any(SysUser.class));
-        verify(userRoleMapper, never()).insertBatch(any(), any());
+        verify(userRoleMapper, never()).insertBatch(any(), any(), any());
     }
 
     @Test

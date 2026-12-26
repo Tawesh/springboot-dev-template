@@ -1,5 +1,6 @@
 package cn.veshu.template.config;
 
+import cn.veshu.template.common.context.TenantContext;
 import cn.veshu.template.common.enums.CommonStatus;
 import cn.veshu.template.config.properties.AdminProperties;
 import cn.veshu.template.module.system.role.entity.SysRole;
@@ -69,7 +70,7 @@ public class AdminAccountInitializer implements ApplicationRunner {
         admin.setRemark("内置管理员，首次登录后请修改密码");
         admin.setStatus(CommonStatus.ENABLED.getCode());
         userMapper.insert(admin);
-        userRoleMapper.insertBatch(admin.getId(), List.of(adminRole.getId()));
+        userRoleMapper.insertBatch(admin.getId(), List.of(adminRole.getId()), TenantContext.getTenantId());
 
         log.info("已初始化管理员账号 [{}]", username);
         if (DEFAULT_PASSWORD.equals(adminProperties.getPassword())) {

@@ -58,6 +58,26 @@ POST /api/auth/logout → 删除 Redis 会话，令牌立即失效
 - JWT 不携带角色，角色变更或禁用用户只需删除/更新 Redis 会话即可生效。
 - `app.jwt.secret` 长度必须 ≥ 32 字节（`JwtTokenProvider` 启动时校验）。
 
+## 3.1 多租户流程
+
+```text
+POST /api/auth/login { tenantCode, username, password }
+  ├─ 查询 sys_tenant（全局表，不参与隔离），校验存在与启用
+  ├─ TenantContext.set(tenantId)
+  ├─ 在当前租户内校验用户名/密码/角色
+  ├─ LoginUser(JSON) 写入 Redis：含 tenantId / tenantCode
+  └─ finally 清理 TenantContext
+
+后续请求
+  ├─ AuthInterceptor 读取 Redis 会话
+  ├─ UserContext.set(loginUser) + TenantContext.set(tenantId)
+  ├─ TenantLineInnerInterceptor 自动为 sys_user/sys_role/sys_file 等表追加 tenant_id 条件
+  └─ afterCompletion 清理 UserContext 与 TenantContext
+```
+
+- 租户管理接口 `/api/system/tenants` 仅 ADMIN 可用；创建租户时临时切换 `TenantContext` 初始化该租户的 ADMIN/USER 角色。
+- 自定义 SQL（如 `UserRoleMapper.insertBatch`）显式写入 `tenant_id`；新增全局表需加入 `TenantLineHandlerImpl.IGNORE_TABLES`。
+
 ## 4. 数据库设计约定
 
 - 所有业务表继承统一列：`create_by`、`create_time`、`update_by`、`update_time`、`deleted`。
@@ -76,5 +96,7 @@ POST /api/auth/logout → 删除 Redis 会话，令牌立即失效
 | 异步 | `AsyncConfig`（`asyncExecutor`） | MDC + TTL 透传，拒绝策略 CallerRuns |
 | 缓存 | `RedisConfig` + `@EnableCaching` | RedisTemplate：String key + JSON value；`spring.cache` 默认 TTL 10m |
 | 邮件 | `MailConfig` + `MailService` | `app.mail.*` 配置 SMTP 与模板；FreeMarker 渲染 `templates/**/*.ftl`；内置验证码模板 `mail/verify-code.ftl` |
+| 多租户 | `TenantContext` + `TenantLineHandlerImpl` | 登录按 `tenantCode` 解析租户并写入会话；拦截器每个请求恢复 `TenantContext`；租户插件自动追加 `tenant_id`（`sys_tenant` 除外） |
+| 文件 | `FileService` + `FileController` | 本地磁盘存储 `app.file.*`；上传计算 MD5 并秒传去重，表 `sys_file` 记录原始文件信息，提供下载与 MD5 校验 |
 | 接口文档 | `OpenApiConfig` + springdoc | `/api/swagger-ui.html`，Bearer JWT |
 | 健康检查 | Actuator | `/api/actuator/health`、`/api/actuator/info` |

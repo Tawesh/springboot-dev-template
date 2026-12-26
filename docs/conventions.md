@@ -7,6 +7,7 @@
 - 类名：`XxxController`、`XxxService`、`XxxServiceImpl`、`XxxMapper`、`Xxx`（Entity）、`XxxCreateRequest`、`XxxUpdateRequest`、`XxxQuery`、`XxxVO`。
 - 对象转换：模块内放 `convert/XxxConverter`（MapStruct `@Mapper(componentModel = "spring")`），Entity/DTO/VO 转换优先使用 Converter，复杂业务加工仍写在 Service 中。
 - 表名：`sys_` 前缀用于系统表；业务表使用小写下划线，如 `t_order`、`biz_order_item`。
+- 多租户：所有租户业务表必须包含 `tenant_id BIGINT NOT NULL DEFAULT 1` 并建立以 `tenant_id` 开头的索引；实体类不声明 `tenantId`（由 MyBatis-Plus 租户插件自动处理）；全局表（如 `sys_tenant`）需加入 `TenantLineHandlerImpl.IGNORE_TABLES`；跨租户写入需临时切换 `TenantContext`，自定义批量 SQL 必须显式写入 `tenant_id`。
 - 列名：小写下划线；Java 字段驼峰，由 MyBatis-Plus 自动映射。
 
 ## 2. 接口规范

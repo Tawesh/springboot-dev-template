@@ -1,6 +1,7 @@
 package cn.veshu.template.module.system.user.service.impl;
 
 import cn.veshu.template.common.api.PageResult;
+import cn.veshu.template.common.context.TenantContext;
 import cn.veshu.template.common.context.UserContext;
 import cn.veshu.template.common.enums.CommonStatus;
 import cn.veshu.template.common.exception.BizException;
@@ -167,7 +168,7 @@ public class UserServiceImpl implements UserService {
         if (validCount == null || validCount != distinctRoleIds.size()) {
             throw new BizException(ErrorCode.ROLE_NOT_FOUND);
         }
-        userRoleMapper.insertBatch(userId, distinctRoleIds);
+        userRoleMapper.insertBatch(userId, distinctRoleIds, TenantContext.getTenantId());
     }
 
     private String normalize(String value) {

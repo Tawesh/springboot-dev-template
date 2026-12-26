@@ -21,4 +21,8 @@ public class LoginRequest {
     @NotBlank(message = "密码不能为空")
     @Size(max = 64, message = "密码长度不能超过 64 位")
     private String password;
+
+    @Schema(description = "租户编码，不传默认为 default", example = "default")
+    @Size(max = 32, message = "租户编码长度不能超过 32 位")
+    private String tenantCode;
 }

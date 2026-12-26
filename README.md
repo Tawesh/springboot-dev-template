@@ -10,6 +10,8 @@
 - **统一响应**：`Result<T>`（业务码 + traceId）与 `PageResult<T>`，全局异常处理
 - **认证授权**：JWT（jjwt 0.12）+ Redis 会话（支持服务端主动失效与自动续期）、`@NoAuth`、`@RequireRole`
 - **邮件服务**：`JavaMailSender`（SMTP）+ FreeMarker HTML 模板，内置验证码邮件模板与 `MailService`，配置集中在 `app.mail.*`
+- **多租户**：共享库 + `tenant_id`，MyBatis-Plus `TenantLineInnerInterceptor` 自动隔离；登录传 `tenantCode` 并绑定 Redis 会话；内置默认租户与租户管理接口
+- **统一文件服务**：上传自动计算 MD5、同租户同 MD5 秒传、记录原始文件名/大小/类型/存储路径，支持下载、MD5 校验与删除
 - **持久层**：MyBatis-Plus（分页、乐观锁、防全表更新、逻辑删除、审计字段自动填充）+ Flyway 版本化建表与种子数据
 - **工程化**：traceId 链路追踪、异步线程池（MDC + TTL 透传）、Swagger UI、Actuator、logback 滚动日志
 - **交付**：多阶段 Dockerfile、docker-compose（MySQL + Redis + App）、GitHub Actions CI
@@ -63,9 +65,11 @@ springboot-dev-template
 │   └── module/                       # 业务模块（按领域划分）
 │       ├── auth/                     # 登录/登出/当前用户
 │       ├── mail/                     # 邮件服务（模板发送、验证码邮件）
+│       ├── file/                     # 统一文件服务（上传/MD5/下载/删除）
 │       └── system/
 │           ├── user/                 # 用户 CRUD（参考实现，convert/UserConverter 为 MapStruct 示例）
-│           └── role/                 # 角色实体与 Mapper
+│           ├── role/                 # 角色实体与 Mapper
+│           └── tenant/               # 租户管理（sys_tenant）
 ├── src/main/resources/
 │   ├── application.yml               # 公共配置
 │   ├── application-dev.yml           # 本地开发
@@ -73,7 +77,7 @@ springboot-dev-template
 │   ├── templates/mail/verify-code.ftl # 邮件 HTML 模板（FreeMarker）
 │   ├── logback-spring.xml
 │   ├── banner.txt
-│   └── db/migration/                 # Flyway 脚本（V1__、V2__…）
+│   └── db/migration/                 # Flyway 脚本（V1__、V2__、V3__…，V3 含租户与文件表）
 ├── src/test/java                     # 单元测试
 ├── Dockerfile / docker-compose.yml
 ├── .env.example
@@ -189,6 +193,8 @@ curl "http://localhost:13375/api/system/users/page?pageNum=1&pageSize=10" \
 | `MAIL_SSL` | `false` | 是否启用 SSL |
 | `MAIL_VERIFY_CODE_SUBJECT` | `邮箱验证码` | 验证码邮件主题 |
 | `MAIL_VERIFY_CODE_EXPIRE_MINUTES` | `5` | 验证码有效期（分钟），传给模板 `expireMinutes` |
+| `FILE_ENABLED` | `true` | 是否启用文件服务 |
+| `FILE_STORAGE_PATH` | `./data/files` | 本地文件存储根目录（Docker 中为 `/app/data/files`） |
 | `LOG_PATH` | `logs` | 日志目录 |
 
 ## 认证与权限
@@ -199,6 +205,32 @@ curl "http://localhost:13375/api/system/users/page?pageNum=1&pageSize=10" \
 3. 会话剩余有效期低于 `refresh-threshold` 时自动续期；`POST /api/auth/logout` 删除 Redis 会话，令牌立即失效。
 4. 放行方式：标注 `@NoAuth` 或在 `WebMvcConfig` 的排除列表中配置。
 5. 角色来自 `sys_role` + `sys_user_role`，登录时写入会话；`@RequireRole("ADMIN")` 可标注在类或方法上。
+
+## 多租户
+
+- 隔离方案：共享数据库 + 各表 `tenant_id`，由 MyBatis-Plus `TenantLineInnerInterceptor` 自动在查询/更新/删除追加租户条件、插入自动写入 `tenant_id`；`sys_tenant` 为全局表（不参与隔离）。
+- 内置默认租户：`id = 1`、`tenant_code = default`，历史数据与未传 `tenantCode` 的登录默认归属该租户。
+- 登录绑定：`POST /api/auth/login` 传入 `tenantCode`（可省略，默认 `default`），校验租户存在且启用后按「租户 + 用户名」查询用户，租户信息写入 Redis 会话；后续请求由拦截器自动恢复租户上下文，`/auth/me` 与登录响应会返回 `tenantId` / `tenantCode`。
+- 租户隔离范围：`sys_user`、`sys_role`、`sys_user_role`、`sys_file` 以及后续新增业务表（建表时加 `tenant_id BIGINT NOT NULL DEFAULT 1` 即可自动生效）。
+- 租户管理：`/api/system/tenants`（仅 `ADMIN`）提供分页/详情/创建/更新/启停/删除；创建租户时自动初始化该租户的 `ADMIN`、`USER` 内置角色；默认租户不可禁用、不可删除。
+- 代码中使用当前租户：`TenantContext.getTenantId()`；实体类无需声明 `tenantId` 字段（由插件写入），自定义批量插入 SQL 需显式带 `tenant_id`（参考 `UserRoleMapper.insertBatch`）。
+
+## 统一文件服务
+
+表 `sys_file` 记录原始文件名、存储文件名、相对路径、扩展名、MIME 类型、大小、MD5、存储类型与审计字段，位于 Flyway 脚本 `V3__multi_tenant_and_file.sql`。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/files/upload` | 表单字段 `file` 上传；边写临时文件边计算 MD5，同租户同 MD5 复用已有记录（秒传），返回文件信息 |
+| GET | `/api/files/{id}` | 文件详情 |
+| GET | `/api/files/check?md5=xxx` | 按 MD5 查询可复用文件（不存在时 `data` 为 null） |
+| GET | `/api/files/{id}/md5` | 重新计算存储文件 MD5 并与入库值比对，返回 `matched` |
+| GET | `/api/files/{id}/download` | 下载文件（`Content-Disposition` 保留原始文件名） |
+| DELETE | `/api/files/{id}` | 删除文件（仅上传者或 `ADMIN`） |
+
+- 存储路径：`${app.file.storage-path}/tenant/{tenantId}/{yyyy}/{MM}/{dd}/{md5}.{ext}`；路径会做根目录越界校验，文件名做安全清理。
+- 上传大小限制沿用 `spring.servlet.multipart.max-file-size`（默认 20MB），超限返回 400 业务码提示。
+- 业务表引用文件时建议保存 `sys_file.id` 与 `md5`。
 
 ## 邮件服务与模板
 
