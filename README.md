@@ -75,6 +75,7 @@ springboot-dev-template
 │   ├── application-dev.yml           # 本地开发
 │   ├── application-prod.yml          # 生产（全部走环境变量）
 │   ├── templates/mail/verify-code.ftl # 邮件 HTML 模板（FreeMarker）
+│   ├── mapper/system/RoleMapper.xml  # 复杂查询 Mapper XML 示例
 │   ├── logback-spring.xml
 │   ├── banner.txt
 │   └── db/migration/                 # Flyway 脚本（V1__、V2__、V3__…，V3 含租户与文件表）
@@ -301,7 +302,7 @@ public class DemoService {
 
 1. 在 `src/main/resources/db/migration/` 新增 `V3__create_order.sql`（不要修改已执行过的脚本）。
 2. 创建 `module/order/entity/Order.java`（继承 `BaseEntity`，使用 `@TableName`）。
-3. 创建 `mapper/OrderMapper.java`（继承 `BaseMapper<Order>`，加 `@Mapper`；复杂 SQL 放 `resources/mapper/**/*.xml`）。
+3. 创建 `mapper/OrderMapper.java`（继承 `BaseMapper<Order>`，加 `@Mapper`）。**SQL 约束：简单单表查询与 CRUD 直接用 MyBatis-Plus 的 `BaseMapper/Wrappers`；复杂查询（多表关联、复杂动态条件、聚合统计、联表分页）放 `resources/mapper/**/*.xml`**（已通过 `mybatis-plus.mapper-locations` 扫描，示例见 `resources/mapper/system/RoleMapper.xml`；XML 中需手写 `deleted = 0`，租户条件由租户插件自动追加）。
 4. 创建 `dto/`（请求对象 + 校验注解）、`vo/`（响应对象）、继承 `PageQuery` 的查询对象。
 5. 创建 `service/OrderService.java` 与 `service/impl/OrderServiceImpl.java`（业务校验、事务、结果组装都在这里）。
 6. 创建 `controller/OrderController.java`（只做参数绑定、调用 Service、包装 `Result`），按需加 `@RequireRole`。

@@ -35,8 +35,9 @@
 
 ## 5. 持久层
 
-- 常规 CRUD 使用 MyBatis-Plus：`BaseMapper`、`Wrappers.lambdaQuery()`、`Wrappers.lambdaUpdate()`。
-- 简单自定义 SQL 使用 Mapper 注解（`@Select/@Insert/@Update/@Delete`），复杂多表/动态 SQL 放 `src/main/resources/mapper/**/*.xml`。
+- **SQL 编写约束**：简单单表查询与常规 CRUD 一律使用 MyBatis-Plus 封装（`BaseMapper`、`Wrappers.lambdaQuery()`、`Wrappers.lambdaUpdate()`），禁止把简单单表查询写成 XML；仅多表关联、复杂动态条件、聚合统计、联表分页等复杂查询使用 `src/main/resources/mapper/**/*.xml`。
+- 简单单表自定义 SQL 可用 Mapper 注解（`@Select/@Insert/@Update/@Delete`）；复杂查询 XML 示例见 `mapper/system/RoleMapper.xml`（`mybatis-plus.mapper-locations: classpath*:/mapper/**/*.xml`）。
+- XML 自定义 SQL 注意事项：逻辑删除不会自动追加，需手写 `deleted = 0`；租户表租户插件会自动追加 `tenant_id` 条件，若手写 `tenant_id` 条件请使用 `TenantContext.getTenantId()` 传参，避免重复/冲突；XML 文件名与 `namespace` 需对应 Mapper 接口全限定名。
 - 禁止在 Controller/ServiceImpl 中编写 SQL 或使用 JDBC。
 - 禁止无 `WHERE` 条件的更新/删除（`BlockAttackInnerInterceptor` 已拦截）。
 - 逻辑删除：查询自动过滤 `deleted = 1`；物理删除仅用于关联表（如 `sys_user_role`）。

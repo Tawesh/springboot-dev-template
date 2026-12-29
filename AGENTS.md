@@ -41,7 +41,7 @@ cn.veshu.template
 | Controller | 参数绑定与校验、调用 Service、包装 `Result`、声明 `@Tag/@Operation` | 写业务逻辑、访问 Mapper、写 SQL、直接返回 Entity |
 | Service 接口 | 对外能力声明 | 放实现细节 |
 | ServiceImpl | 业务校验、默认值、状态流转、事务、结果组装、调用 Mapper | 直接依赖 `HttpServletRequest`（必要时由 Controller 传入） |
-| Mapper | 数据访问；常规 CRUD 用 `BaseMapper`/`Wrappers`，简单 SQL 用注解，复杂 SQL 用 XML | 在 Service 里拼 SQL 字符串 |
+| Mapper | 数据访问；常规 CRUD / 单表条件查询用 `BaseMapper`/`Wrappers`，简单单表 SQL 用注解，复杂 SQL（多表关联、复杂动态条件、聚合统计、联表分页）写 XML | 在 Service 里拼 SQL 字符串；把简单单表查询写成 XML |
 | Entity | 表映射，继承 `BaseEntity` | 直接作为接口出入参 |
 | DTO / VO | 请求校验 / 响应裁剪 | 在 VO 中暴露密码等敏感字段 |
 
@@ -51,7 +51,7 @@ cn.veshu.template
 
 1. **数据库**：在 `src/main/resources/db/migration/` 新增 `V{n}__描述.sql`（如 `V3__create_order.sql`）。表必须包含审计与逻辑删除列（参考 `V1__init_schema.sql`）。**禁止修改已存在的迁移脚本**（除非用户明确要求重建数据库）。
 2. **Entity**：`module/<domain>/<biz>/entity/Xxx.java`，继承 `BaseEntity`，加 `@TableName("t_xxx")`；字段与表列一一对应（驼峰自动转下划线）。
-3. **Mapper**：`mapper/XxxMapper.java`，`@Mapper` + `extends BaseMapper<Xxx>`。关联表可用注解 `@Select/@Insert/@Delete`（参考 `UserRoleMapper`）；复杂查询写 `src/main/resources/mapper/XxxMapper.xml`。
+3. **Mapper**：`mapper/XxxMapper.java`，`@Mapper` + `extends BaseMapper<Xxx>`。简单单表增删改查直接用 `BaseMapper`/`Wrappers`；简单自定义 SQL 用注解 `@Select/@Insert/@Delete`（参考 `UserRoleMapper`）；**复杂查询（多表关联、复杂动态条件、聚合统计、联表分页）统一写 `src/main/resources/mapper/**/*.xml`**（参考 `RoleMapper.xml`）。XML 中逻辑删除需手写 `deleted = 0`，租户表的 `tenant_id` 由租户插件自动追加。
 4. **DTO / VO**：请求对象放 `dto/`，使用 Jakarta Validation 注解并给出中文提示；分页查询继承 `PageQuery`；响应对象放 `vo/`，不要把 Entity 直接返回给前端。
 5. **Service**：接口放 `service/`，实现放 `service/impl/`。业务校验抛 `BizException(ErrorCode.XXX)`；写操作加 `@Transactional(rollbackFor = Exception.class)`；只读操作不加事务。
 6. **Controller**：`@RestController` + `@RequestMapping("/模块/资源")`，返回 `Result<T>` / `Result<PageResult<T>>`；参数用 `@Valid`；权限用 `@RequireRole`，公开接口用 `@NoAuth`；补充 `@Tag/@Operation` 注解。
@@ -63,6 +63,7 @@ cn.veshu.template
 - **异常**：业务失败抛 `BizException`，禁止 `throw new RuntimeException("提示")`；禁止把异常吞掉不记录。
 - **参数校验**：在 DTO 上用 `@NotBlank/@NotNull/@Size/@Pattern/@Email/@Min/@Max`，Controller 上加 `@Valid`；业务规则校验（唯一性、状态流转、存在性）放 Service。
 - **持久化**：优先 MyBatis-Plus（`Wrappers.lambdaQuery()` 等），禁止在 Controller/ServiceImpl 中直接使用 JDBC；禁止无 `WHERE` 的全表更新/删除（已被 `BlockAttackInnerInterceptor` 拦截）；逻辑删除字段为 `deleted`。
+- **SQL 编写约束**：简单单表查询与常规 CRUD 一律使用 MyBatis-Plus 封装（`BaseMapper`/`Wrappers`），不要写成 XML；只有多表关联、复杂动态条件、聚合统计、联表分页等复杂查询才使用 `mapper/**/*.xml`，且 XML 中必须手写 `deleted = 0`。
 - **审计字段**：`create_by/create_time/update_by/update_time` 由 `AuditMetaObjectHandler` 自动填充；当前操作人用 `UserContext.getUserId()`。
 - **主键与 JSON**：主键使用 MyBatis-Plus 雪花 ID（`ASSIGN_ID`）；Jackson 将 `Long` 序列化为字符串，避免前端精度丢失；`LocalDateTime` 统一 `yyyy-MM-dd HH:mm:ss`。
 - **密码**：只能通过 `PasswordEncoder`（BCrypt）加密存储，任何响应不得包含密码字段。
